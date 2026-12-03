@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>小棒槌 缺失改善系統</title>
 <meta name="apple-mobile-web-app-title" content="缺失改善系統">
-<meta name="theme-color" content="#d9480f">
+<meta name="theme-color" content="#0b0906">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -15,32 +15,33 @@ if (new URLSearchParams(location.search).get('app') === 'solo') location.replace
 </script>
 <style>
 :root{
-  --bg:#f6f3ef; --card:#fff; --ink:#2d2a26; --muted:#6f665d; --line:#eadfd5; --steel:#d9480f; --dark:#3a3632;
+  --bg:#f4efe4; --card:#fff; --ink:#1f1a12; --muted:#6e6353; --line:#e4d8bf; --steel:#9a6b14; --dark:#15110b;
+  --gold:#d4a54a; --gold-hi:#f1d48a; --gold-btn:linear-gradient(180deg,#ecc874,#c29233 55%,#a8781f);
   --wait:#d64545; --doing:#e08a1e; --check:#2b7bd6; --done:#2f9e5b;
   --c1:#6b4fa0; --c2:#2b7bd6; --c3:#2f9e5b; --line-green:#06c755;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;font-size:16px;line-height:1.5;padding-bottom:84px}
-header{position:sticky;top:0;z-index:10;background:var(--steel);color:#fff;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));display:flex;align-items:center;gap:8px}
+header{position:sticky;top:0;z-index:10;background:linear-gradient(180deg,#1c160d,#0b0906);border-bottom:2px solid var(--gold);color:var(--gold-hi);padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));display:flex;align-items:center;gap:8px}
 header h1{font-size:18px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:default}
 header h1.pick{cursor:pointer}
 header .logo{height:36px;width:auto;flex:none;margin:-4px 0}
-header button{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:8px;padding:6px 10px;font-size:15px;font-family:inherit}
+header button{background:rgba(212,165,74,.16);color:var(--gold-hi);border:0;border-radius:8px;padding:6px 10px;font-size:15px;font-family:inherit}
 #sync{font-size:12px;opacity:.9;white-space:nowrap;cursor:pointer}
 main{max-width:760px;margin:0 auto;padding:12px}
-nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--dark);display:flex;padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;border:0;background:none;padding:6px 0 8px;font-size:12px;color:#cfc8c0;font-family:inherit;position:relative}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:linear-gradient(180deg,#1a140c,#0b0906);border-top:1px solid #5a4520;display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;padding:6px 0 8px;font-size:12px;color:#b3a68f;font-family:inherit;position:relative}
 nav button b{display:block;font-size:21px;line-height:1.3}
-nav button.on{color:#ffa94d;font-weight:bold}
+nav button.on{color:var(--gold-hi);font-weight:bold;text-shadow:0 0 8px rgba(241,212,138,.45)}
 nav i{position:absolute;top:2px;left:55%;background:var(--wait);color:#fff;font-style:normal;font-size:11px;border-radius:9px;padding:0 5px;min-width:18px}
 .card{background:var(--card);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
-.card h3{margin:0 0 8px;font-size:16px;color:var(--dark)}
+.card h3{margin:0 0 8px;font-size:16px;color:var(--dark);border-left:4px solid var(--gold);padding-left:8px}
 .muted{color:var(--muted);font-size:14px}
-.btn{display:inline-block;border:0;border-radius:10px;padding:10px 16px;font-size:16px;background:var(--steel);color:#fff;cursor:pointer;font-family:inherit;text-align:center}
-.btn.line{background:var(--line-green)}
-.btn.ok{background:var(--done)}
-.btn.ng{background:var(--wait)}
-.btn.ghost{background:#fff;color:var(--steel);border:1px solid var(--line)}
+.btn{display:inline-block;border:0;border-radius:10px;padding:10px 16px;font-size:16px;background:var(--gold-btn);color:#1a1206;font-weight:bold;cursor:pointer;font-family:inherit;text-align:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 1px 2px rgba(0,0,0,.2)}
+.btn.line{background:var(--line-green);color:#fff}
+.btn.ok{background:var(--done);color:#fff}
+.btn.ng{background:var(--wait);color:#fff}
+.btn.ghost{background:#fff;color:var(--steel);border:1px solid var(--gold);box-shadow:none}
 .btn.small{padding:6px 10px;font-size:14px}
 .btn.block{display:block;width:100%;margin-top:8px}
 .btn:disabled{opacity:.5}
@@ -52,7 +53,7 @@ input[type=text],input[type=date],input[type=tel],input[type=password],input[typ
 textarea{min-height:70px;resize:vertical}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{border:1px solid var(--line);background:#fff;border-radius:16px;padding:5px 12px;font-size:14px;font-family:inherit;color:var(--ink);cursor:pointer}
-.chip.on{background:var(--steel);border-color:var(--steel);color:#fff}
+.chip.on{background:var(--gold-btn);border-color:#a8781f;color:#1a1206;font-weight:bold}
 .chip.add{border-style:dashed;color:var(--muted)}
 .tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;color:#fff;margin-right:4px;white-space:nowrap;vertical-align:middle}
 .s-wait{background:var(--wait)}.s-doing{background:var(--doing)}.s-check{background:var(--check)}.s-done{background:var(--done)}
@@ -109,7 +110,7 @@ textarea{min-height:70px;resize:vertical}
 .user-row{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
 .user-row:last-child{border-bottom:0}
 .hl{animation:hl 2s}
-@keyframes hl{0%,40%{box-shadow:0 0 0 3px #f59f00}}
+@keyframes hl{0%,40%{box-shadow:0 0 0 3px var(--gold)}}
 /* 通知單 */
 .notice{background:#fff;padding:24px 22px;margin-bottom:16px;font-size:14px;color:#000}
 .notice h2{text-align:center;margin:0 0 4px;letter-spacing:6px;font-size:22px}
@@ -148,7 +149,7 @@ textarea{min-height:70px;resize:vertical}
 <script src="pdf.js"></script>
 <script>
 'use strict';
-const VERSION = 'v42';
+const VERSION = 'v43';
 // 後端網址（Google Apps Script 網頁應用程式）
 const API_DEFAULT = 'https://script.google.com/macros/s/AKfycbw6hJC78rNUJjAZUvaN8ylKUuTXpjKQ4LGHtv83mAXuLJWLil1WrXy1ZIkUci63kqAAIA/exec';
 
@@ -908,7 +909,7 @@ VIEWS.start = () => {
   const cur = curP();
   const lb = localStorage.getItem(LS('dfi_lastBackup')), nd = Object.keys(state.defects).length;
   const bdays = lb ? Math.floor((Date.now() - new Date(lb)) / 864e5) : null;
-  const remind = SOLO && nd && (bdays === null || bdays >= 7) ? `<div class="card" style="background:#fff4e6" onclick="go({name:'settings'})"><b>📦 ${bdays === null ? '還沒備份過' : `已經 ${bdays} 天沒備份`}</b><div class="muted">單機版資料只在這支手機，點這裡備份。</div></div>` : '';
+  const remind = SOLO && nd && (bdays === null || bdays >= 7) ? `<div class="card" style="background:#fbf3df" onclick="go({name:'settings'})"><b>📦 ${bdays === null ? '還沒備份過' : `已經 ${bdays} 天沒備份`}</b><div class="muted">單機版資料只在這支手機，點這裡備份。</div></div>` : '';
   const firstDone = ps.findIndex(p => p.done);
   return remind + `<div class="muted" style="margin:0 4px 8px">點建案進去看缺失、開單</div>` + ps.map((p, i) => {
     const ds = Object.values(state.defects).filter(d => d.pid === p.id), n = s => ds.filter(d => d.status === s).length;
@@ -938,7 +939,7 @@ VIEWS.home = () => {
       <button class="d-late" onclick="go({name:'list',vid:null,st:'late'})"><b>${nLate}</b>逾期</button>
       <button class="d-done" onclick="go({name:'list',vid:null,st:'done'})"><b>${nDone}</b>結案</button></div>
     <button class="btn block" style="margin:0 0 12px;padding:14px;font-size:17px" onclick="newDefect()">📷 新增缺失</button>
-    ${unTotal ? `<div class="card" style="background:#fff4e6"><b>🔔 有 ${unTotal} 筆還沒通知廠商</b><div class="muted">點下面的廠商，按「傳 PDF 給廠商」一次傳完。</div></div>` : ''}
+    ${unTotal ? `<div class="card" style="background:#fbf3df"><b>🔔 有 ${unTotal} 筆還沒通知廠商</b><div class="muted">點下面的廠商，按「傳 PDF 給廠商」一次傳完。</div></div>` : ''}
     <div class="card"><h3>各廠商還有幾件（共 ${open.length} 件未結案）</h3>${vs.length ? vs.map(([vid, x]) => {
       const v = vendorOf(vid);
       return `<div class="user-row" onclick="go({name:'list',vid:'${vid}',st:'open'})">
@@ -1173,7 +1174,7 @@ function vendorChipsHTML(d, multi) {
   if (picked.length) h += `<div class="chips" style="margin-bottom:4px">${picked.map(id => { const v = vendorOf(id); return `<button class="chip on" onclick="${multi ? 'togMulti' : 'pickVendor'}('${id}')">✔ ${esc(v ? v.name : vName(id))}${v && vTrade(v) ? `（${esc(vTrade(v))}）` : ''} ✕</button>`; }).join('')}</div>`;
   if (pv.length) {
     h += `<div class="chips">${order.map(k => { const n = groups[k].filter(v => sel.includes(v.id)).length;
-      return `<button class="chip ${cur === k ? 'on' : ''}" style="${cur === k ? '' : 'background:#fff4e6;border-color:#ffc078'}" onclick="pickVT(${jsq(k)})">${esc(k)}${n ? ` ✔${multi ? n : ''}` : ''}</button>`; }).join('')}</div>`;
+      return `<button class="chip ${cur === k ? 'on' : ''}" style="${cur === k ? '' : 'background:#fbf3df;border-color:#e2c47a'}" onclick="pickVT(${jsq(k)})">${esc(k)}${n ? ` ✔${multi ? n : ''}` : ''}</button>`; }).join('')}</div>`;
     if (cur && groups[cur]) h += `<div style="margin:6px 0 4px;padding:8px;background:#f8f9fa;border-radius:10px"><span class="muted">${esc(cur)} 的廠商</span><div class="chips">${groups[cur].map(chip).join('')}</div></div>`;
     else if (!picked.length) h += '<div class="muted" style="margin-top:2px">先點工項，再點廠商</div>';
   } else h += '<div class="muted">這個建案還沒有廠商，按下面「＋ 新增廠商」</div>';
@@ -1845,7 +1846,7 @@ function deleteProjectAsk(id) {
     <div class="muted">${n ? `這個建案的 <b>${n} 筆缺失</b>和照片會一起刪掉，${SOLO ? '<b>刪了不能復原</b>（要的話先到 ⚙ 備份）' : '照片會丟到雲端硬碟垃圾桶，30 天內還能救'}。` : '這個建案沒有缺失。'}廠商會留著，只從這個建案移出。</div>
     ${n ? '<div class="muted" style="margin-top:6px">只是完工了、資料想留著：不用刪，回上一頁把狀態選「完工」或「停用」就好。</div>' : ''}
     <label class="f">確定要刪，請打建案名稱「${esc(p.name)}」</label><input type="text" id="dpc" autocomplete="off">
-    <button class="btn block" style="background:#c92a2a" onclick="doDeleteProject('${p.id}',this)">刪除</button><button class="btn ghost block" onclick="closeLayer()">取消</button>`);
+    <button class="btn block" style="background:#c92a2a;color:#fff" onclick="doDeleteProject('${p.id}',this)">刪除</button><button class="btn ghost block" onclick="closeLayer()">取消</button>`);
 }
 async function doDeleteProject(id, b) {
   b.disabled = true;
@@ -1888,7 +1889,7 @@ function resetData() {
     <label style="display:block;margin-top:12px"><input type="radio" name="rsm" value="defects" checked> 只清<b>缺失</b>（建案、廠商留著）</label>
     <label style="display:block;margin-top:8px"><input type="radio" name="rsm" value="all"> 全部清：缺失＋<b>建案、廠商</b>、自己加的工項／常用語</label>
     <label class="f">確定的話，打「歸零」兩個字</label><input type="text" id="rsc">
-    <button class="btn block" style="background:#c92a2a" onclick="doReset(this)">清除</button><button class="btn ghost block" onclick="closeLayer()">取消</button>`);
+    <button class="btn block" style="background:#c92a2a;color:#fff" onclick="doReset(this)">清除</button><button class="btn ghost block" onclick="closeLayer()">取消</button>`);
 }
 // ── 單機版：備份／還原 ──
 async function soloBackup() {
