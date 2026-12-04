@@ -14,5 +14,9 @@
  ],
  "owners": [
   "4001b5b10a8fc45e52ec9081b636255f9f2daccb9413858ef4a0d3c74a64ad21"
- ]
+ ],
+ "days": 30,
+ "from": "2026-12-04",
+ "bonus": 30,
+ "ext": {}
 }

@@ -51,7 +51,8 @@ function doPost(e) {
 // 廠商用的（不用登入，靠回報碼）
 const PUBLIC_ = { hasUsers: hasUsers_, setupFirst: setupFirst_, login: login_, vendorExport: vendorExport_,
   vendorList: vendorList_, vendorPhotos: vendorPhotos_, vendorUpload: vendorUpload_, vendorAck: vendorAck_, vendorReport: vendorReport_,
-  trialLog: trialLog_, trialList: trialList_, trialSync: trialSync_, trialDel: trialDel_ };
+  trialLog: trialLog_, trialList: trialList_, trialSync: trialSync_, trialDel: trialDel_,
+  trialInfo: trialInfo_, feedback: feedback_, fbList: fbList_ };
 const USER_ = { me: me_, list: list_, exportFile: exportFile_, markSent: markSent_, saveDefect: saveDefect_, deleteDefect: deleteDefect_, saveVendor: saveVendor_, deleteVendor: deleteVendor_, saveCustom: saveCustom_,
   uploadPhoto: uploadPhoto_, getPhotos: getPhotos_, changePass: changePass_ };
 const ADMIN_ = { saveProject: saveProject_, deleteProject: deleteProject_, listUsers: listUsers_, saveUser: saveUser_, resetData: resetData_ };
@@ -440,7 +441,63 @@ function trialList_(q) {
   if (!okOwner && !trialKeyOk_(q.key)) throw new Error(q.owner ? '這組碼不是管理用的' : '鑰匙不對');
   const sh = trialSheet_(), last = sh.getLastRow();
   const rows = last < 2 ? [] : sh.getRange(2, 1, last - 1, 5).getValues().map(r => ({ at: timeStr_(r[0]), h: String(r[1]), name: un_(r[2]), dev: String(r[3]), ua: un_(r[4]) }));
-  return { rows, codes: trialCodes_() };
+  return { rows, codes: trialCodes_(), fbs: fbDates_() };
+}
+// 單機版每次打開問：這組碼第一次用是哪天（從那天算試用天數）、有沒有填過意見回饋（填了送天數）
+function trialInfo_(q) {
+  const h = String(q.h || '');
+  if (!/^[0-9a-f]{64}$/.test(h)) throw new Error('資料不對');
+  const sh = trialSheet_(), last = sh.getLastRow();
+  let first = '';
+  if (last >= 2) sh.getRange(2, 1, last - 1, 2).getValues().forEach(r => {
+    const d = timeStr_(r[0]).slice(0, 10);
+    if (String(r[1]) === h && /^\d{4}-\d\d-\d\d$/.test(d) && (!first || d < first)) first = d;
+  });
+  return { first, fb: fbDates_()[h] || '' };
+}
+
+// ── 意見回饋、試用申請（2026-12-04 推廣用；入口網頁和兩個 App 都傳到這裡，不用登入）──
+const FB_HEAD = ['時間', '種類', '哪個程式', '稱呼', '聯絡方式', '好用的地方', '希望改善／想加的', '推薦分數', '願不願意付費', '可接受價格', '試用碼雜湊'];
+function fbSheet_() {
+  const ss = SpreadsheetApp.openById(props_().getProperty('SS_ID'));
+  let sh = ss.getSheetByName('意見回饋');
+  if (!sh) { sh = ss.insertSheet('意見回饋'); sh.appendRow(FB_HEAD); }
+  return sh;
+}
+const FB_KIND = { fb: '意見回饋', apply: '申請試用碼' };
+const FB_APP = { calc: '工程數量計算機', defect: '缺失改善系統', both: '兩個都有', site: '工地小幫手' };
+const FB_PAY = { yes: '願意', maybe: '看價錢', no: '不會' };
+function feedback_(q) {
+  const kind = FB_KIND[q.kind] ? q.kind : 'fb';
+  const h = /^[0-9a-f]{64}$/.test(String(q.h || '')) ? String(q.h) : '';
+  const good = str_(q.good, 1000), bad = str_(q.bad, 1000), name = str_(q.name, 30), contact = str_(q.contact, 60);
+  if (kind === 'fb' && !good && !bad) throw new Error('請至少寫一句好用的地方或希望改善的地方');
+  if (kind === 'apply' && !contact) throw new Error('請留 LINE ID 或電話，才能把試用碼傳給你');
+  const score = Number(q.score), sc = Number.isInteger(score) && score >= 0 && score <= 10 ? score : '';
+  return withLock_(() => {
+    const sh = fbSheet_();
+    if (sh.getLastRow() > 5000) throw new Error('回饋太多了，請直接聯絡提供的人');   // 防亂灌
+    sh.appendRow([now_(), FB_KIND[kind], FB_APP[q.app] || '', txt_(name), txt_(contact), txt_(good), txt_(bad), sc,
+      FB_PAY[q.pay] || '', txt_(str_(q.price, 30)), h]);
+    return { bonus: kind === 'fb' && !!h };
+  });
+}
+function fbRows_() {
+  const sh = fbSheet_(), last = sh.getLastRow();
+  return last < 2 ? [] : sh.getRange(2, 1, last - 1, FB_HEAD.length).getValues().map(r => ({
+    at: timeStr_(r[0]), kind: un_(r[1]), app: un_(r[2]), name: un_(r[3]), contact: un_(r[4]), good: un_(r[5]), bad: un_(r[6]),
+    score: r[7] === '' ? '' : Number(r[7]), pay: un_(r[8]), price: un_(r[9]), h: String(r[10] || '') }));
+}
+// 每組試用碼第一次填意見回饋的日期（填了才送天數）
+function fbDates_() {
+  const out = {};
+  fbRows_().forEach(r => { const d = r.at.slice(0, 10); if (r.kind === '意見回饋' && r.h && (!out[r.h] || d < out[r.h])) out[r.h] = d; });
+  return out;
+}
+// 電腦的試用管理看回饋和申請（要鑰匙）
+function fbList_(q) {
+  if (!trialKeyOk_(q.key)) throw new Error('鑰匙不對');
+  return { rows: fbRows_() };
 }
 // 電腦的試用管理把試用碼清單（碼、備註、有沒有在用）同步上來，手機才看得到號碼
 function trialSync_(q) {

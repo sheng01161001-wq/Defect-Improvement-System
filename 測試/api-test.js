@@ -341,5 +341,23 @@ const TD = okCall({ action: 'trialDel', key: 'k'.repeat(30), h: H2 }, '刪某組
 TR = okCall({ action: 'trialList', key: 'k'.repeat(30) }, '再讀紀錄');
 ok(TD.n === 2 && !TR.rows.some(r => r.h === H2) && TR.rows.length === 2, '只刪那一組');
 
+// 試用天數：第一次用的日期、填意見回饋送天數
+let TI = okCall({ action: 'trialInfo', h: H }, '問試用資訊（不用登入）');
+ok(/^\d{4}-\d\d-\d\d$/.test(TI.first) && TI.fb === '', '有第一次用的日期、還沒填回饋');
+ok(okCall({ action: 'trialInfo', h: 'c'.repeat(64) }, '沒用過的碼').first === '', '沒用過的碼沒有日期');
+badCall({ action: 'trialInfo', h: 'xyz' }, '試用資訊雜湊格式不對');
+badCall({ action: 'feedback', kind: 'fb', app: 'defect', h: H }, '空白回饋');
+badCall({ action: 'feedback', kind: 'apply', name: '老王' }, '申請試用碼沒留聯絡方式');
+const FB = okCall({ action: 'feedback', kind: 'fb', app: 'defect', h: H, name: '小王', good: '=1+1', bad: '想要匯出 Word', score: 9, pay: 'maybe', price: '每月100' }, '填意見回饋');
+ok(FB.bonus === true, '有試用碼的回饋會送天數');
+ok(okCall({ action: 'feedback', kind: 'fb', app: 'calc', good: '好用', score: 99 }, '計算機回饋（沒試用碼）').bonus === false, '沒試用碼不送天數');
+okCall({ action: 'feedback', kind: 'apply', app: 'defect', name: '老王', contact: 'line:wang123' }, '申請試用碼');
+TI = okCall({ action: 'trialInfo', h: H }, '再問試用資訊');
+ok(/^\d{4}-\d\d-\d\d$/.test(TI.fb), '填過回饋有日期');
+badCall({ action: 'fbList', key: 'z'.repeat(30) }, '別的鑰匙看回饋');
+const FL = okCall({ action: 'fbList', key: 'k'.repeat(30) }, '看回饋');
+ok(FL.rows.length === 3 && FL.rows[0].good === '=1+1' && FL.rows[0].score === 9 && FL.rows[0].pay === '看價錢' && FL.rows[1].score === '' && FL.rows[2].kind === '申請試用碼' && FL.rows[2].contact === 'line:wang123', '回饋內容正確（公式不會被執行、分數亂填不存）');
+ok(okCall({ action: 'trialList', key: 'k'.repeat(30) }, '管理頁讀紀錄').fbs[H] === TI.fb, '管理頁看得到誰填過回饋');
+
 console.log(`\n通過 ${pass}，失敗 ${fail}`);
 process.exit(fail ? 1 : 0);

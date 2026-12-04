@@ -164,7 +164,7 @@ textarea{min-height:70px;resize:vertical}
 <script src="pdf.js"></script>
 <script>
 'use strict';
-const VERSION = 'v45';
+const VERSION = 'v46';
 // 後端網址（Google Apps Script 網頁應用程式）
 const API_DEFAULT = 'https://script.google.com/macros/s/AKfycbw6hJC78rNUJjAZUvaN8ylKUuTXpjKQ4LGHtv83mAXuLJWLil1WrXy1ZIkUci63kqAAIA/exec';
 
@@ -615,7 +615,10 @@ async function pull(quiet) {
 }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) persistNow();
-  else if (auth && !VCODE && Date.now() - lastPull > 30000) pull(true);
+  else {
+    if (auth && !VCODE && Date.now() - lastPull > 30000) pull(true);
+    if (SOLO) trialInfoFetch();   // 從意見回饋網頁回來：看有沒有送天數
+  }
 });
 window.addEventListener('pagehide', () => persistNow());
 window.addEventListener('online', () => { if (auth) syncNow(); });
@@ -700,8 +703,7 @@ function render(soft) {
   const fn = VIEWS[view.name] || VIEWS.home;
   $('backBtn').style.display = canBack() && view.name !== 'notice' ? '' : 'none';
   $('app').innerHTML = fn();
-  if (trialState() === 'expired' && ['start', 'home'].includes(view.name))
-    $('app').insertAdjacentHTML('afterbegin', `<div class="card" style="background:#fff5f5;border:2px solid #ffa8a8"><b>⛔ ${trialEndText()}</b><div class="muted">還可以看資料、傳 PDF、備份（⚙ 設定 → 📦 備份），不能再開新的缺失。</div><button class="btn ghost block" style="margin-top:8px" onclick="go({name:'trial'})">🔑 輸入新的試用碼</button></div>`);
+  if (SOLO && ['start', 'home'].includes(view.name)) $('app').insertAdjacentHTML('afterbegin', trialBanner());
   setNav(); setSyncUI();
   if (soft) scrollTo(0, y);
   hydratePhotos($('app'));
@@ -768,8 +770,81 @@ function trialState() {
   if (!h) return 'none';
   if (!c || (c.owners || []).includes(h)) return 'ok';
   if (!(c.codes || []).includes(h)) return 'expired';
-  return c.until && ymd(new Date()) > c.until ? 'expired' : 'ok';
+  const today = ymd(new Date()), end = trialEnd();
+  return (c.until && today > c.until) || (end && today > end) ? 'expired' : 'ok';
 }
+// ── 每組碼從開始用那天算 days 天（2026-12-04 起；trial.json 有 days 才算）──
+// 開始日＝這支手機第一次輸入的日子和後端記的第一次（重裝也不會重算）比較早的那天，但不早於 from（舊朋友從這天重新算）。
+// 填過意見回饋送 bonus 天（只送一次）；ext[碼的雜湊]＝電腦試用管理手動延長到哪天。
+const ymdAdd = (d, n) => { const t = new Date(d + 'T00:00:00'); t.setDate(t.getDate() + n); return ymd(t); };
+const lsJson = k => { try { return JSON.parse(localStorage.getItem(LS(k)) || 'null'); } catch (e) { return null; } };
+function trialEnd(h) {
+  const c = trialCfg;
+  h = h || localStorage.getItem(LS('dfi_trial'));
+  if (!c || !c.days || !h || (c.owners || []).includes(h)) return '';
+  const info = lsJson('dfi_trialinfo') || {}, mine = info.h === h ? info : {};
+  const local = (lsJson('dfi_trialstart') || {})[h] || ymd(new Date());
+  return trialEndFor(h, mine.first && mine.first < local ? mine.first : local, mine.fb);
+}
+function trialEndFor(h, start, fb) {
+  const c = trialCfg;
+  if (c.from && start < c.from) start = c.from;
+  let end = ymdAdd(start, c.days - 1);
+  if (fb && c.bonus) end = ymdAdd(fb > end ? fb : end, fb > end ? c.bonus - 1 : c.bonus);   // 到期後才填回饋：從填的那天起送
+  const ext = (c.ext || {})[h];
+  if (ext && ext > end) end = ext;
+  return end;
+}
+// 還剩幾天（含今天）；沒有個人期限就回 null
+function trialLeft() {
+  let end = trialEnd();
+  if (!end) return null;
+  const u = trialCfg && trialCfg.until;
+  if (u && u < end) end = u;   // 全部試用最晚到的日子比較早
+  return Math.round((new Date(end + 'T00:00:00') - new Date(ymd(new Date()) + 'T00:00:00')) / 864e5) + 1;
+}
+const trialFbDone = () => { const i = lsJson('dfi_trialinfo'); return !!(i && i.h === localStorage.getItem(LS('dfi_trial')) && i.fb); };
+// 問後端：第一次用的日期、有沒有填過回饋（每次打開、從回饋網頁回來時）
+let trialInfoAt = 0;
+async function trialInfoFetch() {
+  const h = localStorage.getItem(LS('dfi_trial'));
+  if (!SOLO || !h || isTrialOwner() || (LOCAL && !localStorage.getItem('dfi_api')) || Date.now() - trialInfoAt < 5000) return;
+  trialInfoAt = Date.now();
+  try {
+    const j = await (await fetch(TRIAL_API, { method: 'POST', body: JSON.stringify({ action: 'trialInfo', h }) })).json();
+    if (!j.ok || localStorage.getItem(LS('dfi_trial')) !== h) return;
+    const old = localStorage.getItem(LS('dfi_trialinfo'));
+    localStorage.setItem(LS('dfi_trialinfo'), JSON.stringify({ h, first: j.first || '', fb: j.fb || '' }));
+    if (old !== localStorage.getItem(LS('dfi_trialinfo'))) render(true);
+  } catch (e) {}   // 沒網路就用上次的
+}
+// 意見回饋網頁（工地小幫手入口）：單機版帶試用碼的雜湊，填完自動送天數
+const SITE_URL = 'https://sheng01161001-wq.github.io/Site-Helper/';
+function openFeedback() {
+  const h = SOLO && localStorage.getItem(LS('dfi_trial'));
+  window.open(SITE_URL + 'feedback.html?app=defect' + (h && !isTrialOwner() ? '&t=' + h : ''), '_blank');
+}
+// 首頁：快到期或到期的提醒
+function trialBanner() {
+  const st = trialState();
+  if (st === 'expired') return `<div class="card" style="background:#fff5f5;border:2px solid #ffa8a8"><b>⛔ ${trialEndText()}</b><div class="muted">還可以看資料、傳 PDF、備份（⚙ 設定 → 📦 備份），不能再開新的缺失。</div>
+    ${trialCanBonus() ? `<button class="btn block" style="margin-top:8px" onclick="openFeedback()">💬 填意見回饋，再送你 ${trialCfg.bonus} 天</button>` : ''}
+    <button class="btn ghost block" style="margin-top:8px" onclick="go({name:'trial'})">🔑 輸入新的試用碼</button></div>`;
+  const left = st === 'ok' ? trialLeft() : null;
+  if (left === null || left > 5) return '';
+  const u = trialCfg.until, end = trialEnd(), last = u && u < end ? u : end;
+  return `<div class="card" style="background:#fff9db;border:2px solid #ffd43b"><b>⏳ 試用還剩 ${left} 天</b>（到 ${esc(last.replace(/-/g, '/'))}）
+    ${trialCanBonus() ? `<div class="muted">填個意見回饋（1 分鐘），就再送你 ${trialCfg.bonus} 天。</div><button class="btn block" style="margin-top:8px" onclick="openFeedback()">💬 填意見回饋</button>`
+      : '<div class="muted">想繼續用，請跟提供試用碼的人說。</div>'}</div>`;
+}
+const trialOkText = () => { const end = trialEnd(), u = trialCfg && trialCfg.until, last = end && !(u && u < end) ? end : u;
+  return '試用中' + (last ? '，到 ' + esc(last.replace(/-/g, '/')) + (end ? `（還剩 ${trialLeft()} 天）` : '') : '') + (trialFbDone() ? '・已填意見回饋，謝謝！' : ''); };
+// ⚙ 設定最下面：意見回饋＋工地小幫手的其他工具（兩版都有）
+const feedbackCard = () => `<div class="card"><h3>💬 意見回饋</h3><div class="muted">哪裡好用、哪裡卡住、想加什麼功能，都歡迎告訴我們${trialCanBonus() ? `（填了再送 ${trialCfg.bonus} 天試用）` : ''}。</div>
+      <button class="btn ghost block" onclick="openFeedback()">💬 填意見回饋</button>
+      <button class="btn ghost block" onclick="window.open(SITE_URL + '?from=defect','_blank')">🧰 工地小幫手的其他工具（工程數量計算機）</button></div>`;
+// 還沒填過回饋、這組碼還有效（停用的碼不送）才能拿回饋送的天數
+const trialCanBonus = () => !!(trialCfg && trialCfg.days && trialCfg.bonus && !trialFbDone() && (trialCfg.codes || []).includes(localStorage.getItem(LS('dfi_trial'))) && !(trialCfg.until && ymd(new Date()) > trialCfg.until));
 async function trialCheck(code) {
   code = String(code || '').trim().toUpperCase();
   if (!code) throw new Error('請輸入試用碼');
@@ -809,6 +884,9 @@ async function trialSend() {
 }
 function trialSave(h, code) {
   localStorage.setItem(LS('dfi_trial'), h);
+  const st = lsJson('dfi_trialstart') || {};   // 這支手機第一次輸入這組碼的日子
+  if (!st[h]) { st[h] = ymd(new Date()); localStorage.setItem(LS('dfi_trialstart'), JSON.stringify(st)); }
+  trialInfoAt = 0; setTimeout(trialInfoFetch, 3000);   // 等試用紀錄先記上去再問
   if ((trialCfg.owners || []).includes(h)) localStorage.setItem(LS('dfi_trialown'), String(code).trim().toUpperCase());
 }
 const isTrialOwner = () => SOLO && !!trialCfg && (trialCfg.owners || []).includes(localStorage.getItem(LS('dfi_trial')));
@@ -856,8 +934,17 @@ VIEWS.trials = () => {
         <div class="row" style="align-items:center;gap:6px"><b style="font-size:18px;letter-spacing:1px">${esc(c.code)}</b><span class="grow">${esc(c.name || '')}</span>
           ${c.owner ? '<span class="tag" style="background:#1971c2">自己用</span>' : ''}${c.active ? '' : '<span class="tag" style="background:#868e96">已停用</span>'}</div>
         <div style="margin-top:4px;${n > 1 ? 'color:#c92a2a;font-weight:bold' : 'color:var(--muted)'}">${n > 1 ? `⚠ ${n} 支手機` : n ? '1 支手機' : '還沒人用'}</div>
+        ${trialSpan(c, trialData)}
         ${devs.map(d => `<div class="muted" style="font-size:14px">・${esc(d.name || '（沒填名字）')}　${esc(d.ua)}　${esc(d.at)}${d.re ? `　（重裝過 ${d.re} 次）` : ''}</div>`).join('')}</div>`; }).join('')}`;
 };
+// 管理頁每組碼：從哪天開始、用到哪天、有沒有填回饋
+function trialSpan(c, td) {
+  if (c.owner || !trialCfg || !trialCfg.days) return '';
+  const first = td.rows.filter(r => r.h === c.h).map(r => String(r.at).slice(0, 10)).sort()[0];
+  if (!first) return '';
+  const fb = (td.fbs || {})[c.h], end = trialEndFor(c.h, first, fb), over = ymd(new Date()) > end;
+  return `<div class="muted" style="font-size:14px">📅 ${esc(first.replace(/-/g, '/'))} 開始，${over ? '<b style="color:#c92a2a">已到期</b>' : '用到'} ${esc(end.replace(/-/g, '/'))}${fb ? '・💬 填過回饋' : ''}${(trialCfg.ext || {})[c.h] ? '・手動延長過' : ''}</div>`;
+}
 // 每組碼有幾支手機：同一個手機代號只留最後一筆；名字和手機種類都一樣的（刪掉 App 重裝）算同一支
 function trialPhones(rows) {
   const last = {};
@@ -884,8 +971,11 @@ VIEWS.trial = () => {
     <label class="f">試用碼</label><input type="text" id="tc" maxlength="20" autocapitalize="characters" autocomplete="off">
     <button class="btn block" id="tb" onclick="trialEnter()">確定</button><div class="ver">${VERSION}</div></div>`;
 };
-const trialEndText = () => (trialCfg && (trialCfg.codes || []).includes(localStorage.getItem(LS('dfi_trial')))
-  ? `試用已經結束（到 ${esc(String(trialCfg.until || '').replace(/-/g, '/'))}）` : '這組試用碼已經停用');
+const trialEndText = () => {
+  if (!(trialCfg && (trialCfg.codes || []).includes(localStorage.getItem(LS('dfi_trial'))))) return '這組試用碼已經停用';
+  const end = trialEnd(), u = trialCfg.until, last = end && !(u && u < end) ? end : u;
+  return `試用已經結束（到 ${esc(String(last || '').replace(/-/g, '/'))}）`;
+};
 async function soloStart(quiet) {
   const b = $('lb'); if (b) b.disabled = true;
   try {
@@ -1738,11 +1828,12 @@ VIEWS.settings = () => {
       <div class="muted">上次備份：${localStorage.getItem(LS('dfi_lastBackup')) ? esc(localStorage.getItem(LS('dfi_lastBackup')).slice(0, 16).replace('T', ' ')) : '還沒備份過'}</div></div>
     ${isTrialOwner() ? `<div class="card"><h3>🔑 試用碼管理</h3><div class="muted">看朋友的試用碼、誰在用、有沒有被轉傳（只有你的碼看得到）</div>
       <button class="btn ghost block" onclick="trialData=null;go({name:'trials'})">打開</button></div>` : ''}
-    <div class="card"><h3>🔑 試用碼</h3><div class="muted">${trialState() === 'ok' ? (isTrialOwner() ? '自己用的碼（不會到期）' : '試用中' + (trialCfg && trialCfg.until ? '，到 ' + esc(trialCfg.until.replace(/-/g, '/')) : '')) : trialEndText()}</div>
+    <div class="card"><h3>🔑 試用碼</h3><div class="muted">${trialState() === 'ok' ? (isTrialOwner() ? '自己用的碼（不會到期）' : trialOkText()) : trialEndText()}</div>
       <button class="btn ghost block" onclick="go({name:'trial'})">換試用碼</button></div>
     <div class="card"><h3>管理</h3>
       <button class="btn ghost block" onclick="go({name:'projects'})">🏗 建案管理</button>
       <button class="btn ghost block" style="color:#c92a2a" onclick="resetData()">🧹 資料歸零</button></div>
+    ${feedbackCard()}
     <div class="ver">小棒槌 缺失改善系統 ${VERSION}（單機）</div>`;
   return `<div class="card"><h3>${esc(auth.me.name)}</h3><div class="muted">帳號 ${esc(auth.me.user)}・${ROLE_NAME[auth.me.role]}</div>
       <button class="btn ghost block" onclick="changePass()">改密碼</button>
@@ -1754,6 +1845,7 @@ VIEWS.settings = () => {
       <button class="btn ghost block" style="color:#c92a2a" onclick="resetData()">🧹 測試資料歸零</button></div>` : ''}
     <div class="card"><h3>資料</h3><div class="muted">還沒上傳：${pendingCount()} 筆　${syncErr ? '（' + esc(syncErr) + '）' : ''}</div>
       <button class="btn ghost block" onclick="syncNow().then(()=>pull())">立即同步</button></div>
+    ${feedbackCard()}
     <div class="ver">小棒槌 缺失改善系統 ${VERSION}${LOCAL ? '<br>後端：' + esc(API) : ''}</div>`;
 };
 function changePass() {
@@ -1997,7 +2089,11 @@ function renderVendorPortal() {
 (async () => {
   if (VCODE) { render(); return; }
   // 單機版用過了（切回來、或登入資料不見）：直接進去，不用再填名字
-  if (SOLO) { loadTrial().then(() => render(true)); trialSend(); }
+  if (SOLO) {
+    const h0 = localStorage.getItem(LS('dfi_trial')), st0 = lsJson('dfi_trialstart') || {};
+    if (h0 && !st0[h0]) { st0[h0] = ymd(new Date()); localStorage.setItem(LS('dfi_trialstart'), JSON.stringify(st0)); }   // 更新前就輸入過的：從今天記起（後端有更早的會用後端的）
+    loadTrial().then(() => render(true)); trialSend(); setTimeout(trialInfoFetch, 2000);
+  }
   if (SOLO && !auth) { try { setAuth(await api('soloAuth', {})); } catch (e) {} }
   if (SOLO && auth) {
     const saved = await idbGet('kv', CK), box = await idbGet('kv', OK);
