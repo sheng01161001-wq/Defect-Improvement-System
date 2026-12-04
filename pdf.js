@@ -6,6 +6,28 @@
   const roc = s => (s ? (Number(s.slice(0, 4)) - 1911) + '/' + s.slice(5, 7) + '/' + s.slice(8, 10) : '');
   const FONT = '"Microsoft JhengHei","PingFang TC","Noto Sans TC","Noto Sans CJK TC",sans-serif';
   const W = 1240, H = 1754, M = 70, TW = W - 2 * M, LW = 170, LH = 36, PAD = 12;
+  // 配色（v50 使用者選：跟 App 下方選單一樣的深咖啡色帶＋金紋金線；表格標題格象牙色、框線棕色）
+  const BAND_H = M + 150, BAND = ['#4a3218', '#24180b'], CELL = '#f4efe4', BD = '#8a7a5a', INK = '#1f1a12';
+  const VEINS = [['M-10 50 C60 30 90 60 160 20 S280 40 330 8 S400 30 440 14', 'rgba(201,150,58,.45)', 1],
+    ['M30 70 C90 40 150 52 210 30 S330 60 430 40', 'rgba(232,194,110,.3)', 0.8], ['M120 -5 C140 20 180 25 200 64', 'rgba(232,194,110,.25)', 0.7]];
+  // 抬頭色帶：深咖啡放射漸層＋金色流線紋＋上下金色漸層線＋金色案名
+  function header(ctx, font, name) {
+    const rg = ctx.createRadialGradient(W * 0.3, 0, 0, W * 0.3, 0, W * 0.75);
+    rg.addColorStop(0, BAND[0]); rg.addColorStop(1, BAND[1]);
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, W, BAND_H);
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, BAND_H); ctx.clip(); ctx.scale(W / 420, BAND_H / 64);
+    if (typeof Path2D === 'function') VEINS.forEach(([d, c, w]) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.stroke(new Path2D(d)); });
+    ctx.restore();
+    const lg = ctx.createLinearGradient(0, 0, W, 0);
+    ['#3a2c14', '#d4a54a', '#f1d48a', '#d4a54a', '#3a2c14'].forEach((c, i) => lg.addColorStop(i / 4, c));
+    ctx.fillStyle = lg; ctx.fillRect(0, 0, W, 6); ctx.fillRect(0, BAND_H, W, 6);
+    ctx.textAlign = 'center';
+    const tg = ctx.createLinearGradient(0, M - 14, 0, M + 44);
+    tg.addColorStop(0, '#fbe7a8'); tg.addColorStop(0.55, '#d4a54a'); tg.addColorStop(1, '#a8781f');
+    font(58, true); ctx.fillStyle = tg; ctx.fillText(name || '', W / 2, M - 14, TW);
+    font(40, true); ctx.fillStyle = '#f1d48a'; ctx.fillText('缺 失 改 善 通 知 單', W / 2, M + 68);
+    ctx.fillStyle = INK;
+  }
   const enc = new TextEncoder();
   const loadImg = src => new Promise(res => { if (!src) return res(null); const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
   function wrap(ctx, text, w) {
@@ -30,10 +52,10 @@
         c.width = c.height = 0;
       }
     };
-    const newPage = () => { const cv = document.createElement('canvas'); cv.width = W; cv.height = H; ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#000'; ctx.textBaseline = 'top'; pages.push(cv); y = M; };
+    const newPage = () => { const cv = document.createElement('canvas'); cv.width = W; cv.height = H; ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = INK; ctx.textBaseline = 'top'; pages.push(cv); y = M; };
     const font = (px, b) => { ctx.font = (b ? 'bold ' : '') + px + 'px ' + FONT; };
     const ensure = h => { if (y + h > H - M) newPage(); };
-    const box = (x, yy, w, h, fill) => { if (fill) { ctx.fillStyle = fill; ctx.fillRect(x, yy, w, h); ctx.fillStyle = '#000'; } ctx.strokeStyle = '#333'; ctx.lineWidth = 2; ctx.strokeRect(x, yy, w, h); };
+    const box = (x, yy, w, h, fill) => { if (fill) { ctx.fillStyle = fill; ctx.fillRect(x, yy, w, h); ctx.fillStyle = INK; } ctx.strokeStyle = BD; ctx.lineWidth = 2; ctx.strokeRect(x, yy, w, h); };
     // 一列：[標題, 內容] 或 [標題, 內容, 標題, 內容]（內容自動換行）
     const row = cells => {
       font(26);
@@ -43,7 +65,7 @@
       ensure(h);
       let x = M;
       cells.forEach((c, i) => {
-        box(x, y, widths[i], h, i % 2 ? null : '#eef1f5');
+        box(x, y, widths[i], h, i % 2 ? null : CELL);
         font(26, !(i % 2));
         lines[i].forEach((t, k) => ctx.fillText(t, x + PAD, y + PAD + k * LH + 4));
         x += widths[i];
@@ -54,7 +76,7 @@
       const pw = 300, ph = 225, gap = 10, per = 3;
       const h = ims.length ? Math.ceil(ims.length / per) * (ph + gap) - gap + 2 * PAD : 90;
       ensure(h);
-      box(M, y, LW, h, '#eef1f5'); box(M + LW, y, TW - LW, h);
+      box(M, y, LW, h, CELL); box(M + LW, y, TW - LW, h);
       font(26, true); ctx.fillText(label, M + PAD, y + PAD + 4);
       ims.forEach((im, i) => {
         const x = M + LW + PAD + (i % per) * (pw + gap), yy = y + PAD + Math.floor(i / per) * (ph + gap);
@@ -69,10 +91,8 @@
     for (let n = 0; n < ds.length; n++) {
       const d = ds[n], rvs = d.reviews || [], back = rvs.filter(r => !r.ok).slice(-1)[0], last = rvs.slice(-1)[0];
       newPage();
-      // 案名放最上面當抬頭（大字），下面才是表單名稱
-      font(58, true); ctx.textAlign = 'center'; ctx.fillText(o.projectName(d.pid) || '', W / 2, y); y += 78;
-      ctx.fillRect(M, y, TW, 4); y += 22;
-      font(40, true); ctx.fillText('缺 失 改 善 通 知 單', W / 2, y); y += 60;
+      // 案名放最上面當抬頭（大字），下面才是表單名稱（深咖啡色帶）
+      header(ctx, font, o.projectName(d.pid)); y = BAND_H + 40;
       font(26); ctx.fillText('編號：No. ' + String(d.no).padStart(4, '0') + '　　狀態：' + STATUS[d.status], W / 2, y); y += 52;
       ctx.textAlign = 'left';
       row(['受通知廠商', o.vendorName(d.vid), '發單日期', roc(String(d.created || '').slice(0, 10))]);
@@ -87,7 +107,7 @@
       ensure(160);
       const cw = TW / 4;
       ctx.textAlign = 'center';
-      ['開單人', '廠商簽收', '複查人', '結案日期'].forEach((t, i) => { box(M + i * cw, y, cw, 52, '#eef1f5'); font(26, true); ctx.fillText(t, M + i * cw + cw / 2, y + 12); });
+      ['開單人', '廠商簽收', '複查人', '結案日期'].forEach((t, i) => { box(M + i * cw, y, cw, 52, CELL); font(26, true); ctx.fillText(t, M + i * cw + cw / 2, y + 12); });
       y += 52;
       [d.by || '', '', last && last.ok ? last.by || '' : '', d.status === 'done' && last ? roc(String(last.at || '').slice(0, 10)) : '']
         .forEach((t, i) => { box(M + i * cw, y, cw, 90); font(26); ctx.fillText(t, M + i * cw + cw / 2, y + 30); });
