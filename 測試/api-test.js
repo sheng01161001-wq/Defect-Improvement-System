@@ -359,5 +359,17 @@ const FL = okCall({ action: 'fbList', key: 'k'.repeat(30) }, '看回饋');
 ok(FL.rows.length === 3 && FL.rows[0].good === '=1+1' && FL.rows[0].score === 9 && FL.rows[0].pay === '看價錢' && FL.rows[1].score === '' && FL.rows[2].kind === '申請試用碼' && FL.rows[2].contact === 'line:wang123', '回饋內容正確（公式不會被執行、分數亂填不存）');
 ok(okCall({ action: 'trialList', key: 'k'.repeat(30) }, '管理頁讀紀錄').fbs[H] === TI.fb, '管理頁看得到誰填過回饋');
 
+// 各程式使用人數（ping 不用登入；同一天同一支手機同一個程式只一列，次數加一）
+badCall({ action: 'ping', app: 'xxx', dev: 'devabc123' }, '沒有這個程式');
+badCall({ action: 'ping', app: 'calc', dev: '<x>' }, '手機代號格式不對');
+okCall({ action: 'ping', app: 'calc', dev: 'devabc123', ua: 'iPhone' }, '計算機打開');
+okCall({ action: 'ping', app: 'calc', dev: 'devabc123', ua: 'iPhone' }, '同一支再打開');
+okCall({ action: 'ping', app: 'calc', dev: 'devzzz999', ua: '=1+1' }, '另一支手機');
+okCall({ action: 'ping', app: 'rebar', dev: 'devabc123', ua: 'iPhone' }, '同一支開鋼筋撿料');
+badCall({ action: 'usageList', key: 'z'.repeat(30) }, '別的鑰匙看使用人數');
+const UL = okCall({ action: 'usageList', key: 'k'.repeat(30) }, '看使用人數');
+const uc = UL.rows.filter(r => r.app === 'calc');
+ok(uc.length === 2 && uc.find(r => r.dev === 'devabc123').n === 2 && uc.find(r => r.dev === 'devzzz999').ua === '=1+1' && UL.rows.some(r => r.app === 'rebar') && UL.apps.calc === '工程數量計算機' && /^\d{4}-\d\d-\d\d$/.test(uc[0].d), '一天一列、次數加一、公式不會被執行');
+
 console.log(`\n通過 ${pass}，失敗 ${fail}`);
 process.exit(fail ? 1 : 0);

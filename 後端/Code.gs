@@ -52,7 +52,7 @@ function doPost(e) {
 const PUBLIC_ = { hasUsers: hasUsers_, setupFirst: setupFirst_, login: login_, vendorExport: vendorExport_,
   vendorList: vendorList_, vendorPhotos: vendorPhotos_, vendorUpload: vendorUpload_, vendorAck: vendorAck_, vendorReport: vendorReport_,
   trialLog: trialLog_, trialList: trialList_, trialSync: trialSync_, trialDel: trialDel_,
-  trialInfo: trialInfo_, feedback: feedback_, fbList: fbList_ };
+  trialInfo: trialInfo_, feedback: feedback_, fbList: fbList_, ping: ping_, usageList: usageList_ };
 const USER_ = { me: me_, list: list_, exportFile: exportFile_, markSent: markSent_, saveDefect: saveDefect_, deleteDefect: deleteDefect_, saveVendor: saveVendor_, deleteVendor: deleteVendor_, saveCustom: saveCustom_,
   uploadPhoto: uploadPhoto_, getPhotos: getPhotos_, changePass: changePass_ };
 const ADMIN_ = { saveProject: saveProject_, deleteProject: deleteProject_, listUsers: listUsers_, saveUser: saveUser_, resetData: resetData_ };
@@ -498,6 +498,40 @@ function fbDates_() {
 function fbList_(q) {
   if (!trialKeyOk_(q.key)) throw new Error('鑰匙不對');
   return { rows: fbRows_() };
+}
+// ── 各程式使用人數（2026-12-04 使用者要求）──
+// 計算機、日報表、鋼筋撿料、工地小幫手、缺失改善打開時傳一次（同一支手機同一個程式 30 分鐘最多一次）：
+// 只記「哪天、哪個程式、手機代號（亂數）、手機種類」，不記名字、不記內容。不用登入。
+// 讀要「試用管理」的鑰匙（usageList，試用管理選單 14）。
+const USE_APPS = { calc: '工程數量計算機', daily: '施工日報表產生器', rebar: '鋼筋撿料', site: '工地小幫手入口', defect: '缺失改善（公司版）', solo: '缺失改善（單機版）' };
+function useSheet_() {
+  const ss = SpreadsheetApp.openById(props_().getProperty('SS_ID'));
+  let sh = ss.getSheetByName('使用紀錄');
+  if (!sh) { sh = ss.insertSheet('使用紀錄'); sh.appendRow(['日期', '程式', '手機代號', '手機', '打開次數']); }
+  return sh;
+}
+function ping_(q) {
+  const app = String(q.app || ''), dev = String(q.dev || '');
+  if (!USE_APPS[app] || !/^[a-z0-9]{6,40}$/i.test(dev)) throw new Error('資料不對');
+  // 不鎖、不讀：每次只加一列（不會卡到缺失存檔）；同一天同一支手機的次數在 usageList_ 加總
+  const sh = useSheet_();
+  if (sh.getLastRow() > 200000) return {};   // 防亂灌
+  sh.appendRow([txt_(Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy-MM-dd')), app, dev, txt_(str_(q.ua, 40)), 1]);
+  return {};
+}
+// 讀：最近 days 天（預設 60，最多 400）的每一列；名稱對照一起給
+function usageList_(q) {
+  if (!trialKeyOk_(q.key)) throw new Error('鑰匙不對');
+  const days = Math.min(400, Math.max(1, Number(q.days) || 60));
+  const since = Utilities.formatDate(new Date(Date.now() - (days - 1) * 864e5), 'Asia/Taipei', 'yyyy-MM-dd');
+  const sh = useSheet_(), last = sh.getLastRow();
+  const rows = last < 2 ? [] : sh.getRange(2, 1, last - 1, 5).getValues()
+    .map(r => ({ d: timeStr_(r[0]).slice(0, 10), app: String(r[1]), dev: String(r[2]), ua: un_(r[3]), n: Number(r[4]) || 1 }))
+    .filter(r => r.d >= since);
+  // 同一天、同一個程式、同一支手機合成一列（n＝那天打開幾次）
+  const m = {};
+  rows.forEach(r => { const k = r.d + '|' + r.app + '|' + r.dev; if (m[k]) m[k].n += r.n; else m[k] = r; });
+  return { rows: Object.values(m), apps: USE_APPS, since };
 }
 // 電腦的試用管理把試用碼清單（碼、備註、有沒有在用）同步上來，手機才看得到號碼
 function trialSync_(q) {
