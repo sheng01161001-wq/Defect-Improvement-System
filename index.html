@@ -214,7 +214,7 @@ textarea{min-height:70px;resize:vertical}
     s.innerHTML = '<svg viewBox="0 0 24 24"><use href="#gi-' + id + '" filter="url(#giGlow)"/></svg>'; return s; };
   function convText(t) {
     const p = t.parentNode, v = t.nodeValue;
-    if (!p || !v || p.nodeType !== 1 || SKIP[p.nodeName] || p.closest('svg,[contenteditable]')) return;
+    if (!p || !v || p.nodeType !== 1 || SKIP[p.nodeName] || p.closest('svg,[contenteditable],.pwa-ar')) return;
     RE.lastIndex = 0; if (!RE.test(v)) return;
     const f = document.createDocumentFragment(); let last = 0, m; RE.lastIndex = 0;
     while ((m = RE.exec(v))) { if (m.index > last) f.appendChild(document.createTextNode(v.slice(last, m.index))); f.appendChild(icon(MAP[m[1]], m[1])); last = RE.lastIndex; }
@@ -236,10 +236,10 @@ textarea{min-height:70px;resize:vertical}
 
 <script src="data.js"></script>
 <script src="pdf.js"></script>
-<script src="install.js"></script>
+<script src="install.js?v=3"></script>
 <script>
 'use strict';
-const VERSION = 'v53';
+const VERSION = 'v54';
 // 後端網址（Google Apps Script 網頁應用程式）
 const API_DEFAULT = 'https://script.google.com/macros/s/AKfycbw6hJC78rNUJjAZUvaN8ylKUuTXpjKQ4LGHtv83mAXuLJWLil1WrXy1ZIkUci63kqAAIA/exec';
 
@@ -1103,7 +1103,11 @@ async function doLogin(first) {
 VIEWS.start = () => {
   hdr('缺失改善系統', { right: ['⚙', () => go({ name: 'settings' })] });
   const ps = activeProjects();
-  if (!ps.length) return `<div class="card"><h3>還沒有建案</h3>${isAdmin()
+  // 一鍵安裝（v54 使用者要求放首頁最上面；已從桌面打開或電腦不能裝時 install.js 會自動藏起來）
+  const inst = `<div class="card" data-install style="cursor:pointer;background:linear-gradient(180deg,#1c160d,#0b0906);border:1px solid var(--gold);color:var(--gold-hi)">
+    <button class="btn block" style="margin:0;padding:13px;font-size:17px">📲 一鍵安裝到手機</button>
+    <div style="font-size:13px;margin-top:6px;color:#d9c79f;text-align:center">放到手機桌面，像 App 一樣點一下就打開</div></div>`;
+  if (!ps.length) return inst + `<div class="card"><h3>還沒有建案</h3>${isAdmin()
     ? `<p class="muted">先新增一個建案，才能開始記缺失。</p><button class="btn block" onclick="editProject(null)">＋ 新增建案</button>`
     : '<p class="muted">請後台人員先新增建案。</p><button class="btn ghost block" onclick="pull()">重新整理</button>'}</div>`;
   const cur = curP();
@@ -1111,7 +1115,7 @@ VIEWS.start = () => {
   const bdays = lb ? Math.floor((Date.now() - new Date(lb)) / 864e5) : null;
   const remind = SOLO && nd && (bdays === null || bdays >= 7) ? `<div class="card" style="background:#fbf3df" onclick="go({name:'settings'})"><b>📦 ${bdays === null ? '還沒備份過' : `已經 ${bdays} 天沒備份`}</b><div class="muted">單機版資料只在這支手機，點這裡備份。</div></div>` : '';
   const firstDone = ps.findIndex(p => p.done);
-  return remind + `<div class="muted" style="margin:0 4px 8px">點建案進去看缺失、開單</div>` + ps.map((p, i) => {
+  return inst + remind + `<div class="muted" style="margin:0 4px 8px">點建案進去看缺失、開單</div>` + ps.map((p, i) => {
     const ds = Object.values(state.defects).filter(d => d.pid === p.id), n = s => ds.filter(d => d.status === s).length;
     const late = ds.filter(isLate).length;
     return (i === firstDone ? '<div class="muted" style="margin:16px 4px 8px">✅ 已完工的建案</div>' : '') + `<div class="card" style="cursor:pointer;${p.done ? 'opacity:.7;' : ''}${cur && cur.id === p.id ? 'box-shadow:inset 4px 0 0 var(--steel),0 1px 3px rgba(0,0,0,.06)' : ''}" onclick="openProject('${p.id}')">
@@ -1119,7 +1123,7 @@ VIEWS.start = () => {
       <div class="row wrap" style="margin-top:8px;gap:6px">
         <span class="tag s-wait">待改善 ${n('wait') + n('doing')}</span>${late ? `<span class="tag s-wait" style="background:#a61e1e">逾期 ${late}</span>` : ''}
         <span class="tag s-check">待複查 ${n('check')}</span><span class="tag s-done">已結案 ${n('done')}</span></div></div>`;
-  }).join('') + (isAdmin() ? `<button class="btn block" onclick="editProject(null)">＋ 新增建案</button><button class="btn ghost block" onclick="go({name:'projects'})">管理建案（改名、完工、停用、刪除）</button>` : '') + `<button class="btn ghost block" data-install>📲 安裝到手機（放到桌面）</button>`;
+  }).join('') + (isAdmin() ? `<button class="btn block" onclick="editProject(null)">＋ 新增建案</button><button class="btn ghost block" onclick="go({name:'projects'})">管理建案（改名、完工、停用、刪除）</button>` : '');
 };
 function openProject(id) { localStorage.setItem(LS('dfi_pid'), id); tab('home'); }
 
