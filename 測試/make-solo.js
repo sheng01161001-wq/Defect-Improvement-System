@@ -7,8 +7,8 @@ const ROOT = path.join(__dirname, '..');
 
 function build(html) {
   const swap = [
-    ['<title>小棒槌 缺失改善系統</title>', '<title>缺失改善單機版</title>'],
-    ['<meta name="apple-mobile-web-app-title" content="缺失改善系統">', '<meta name="apple-mobile-web-app-title" content="缺失改善單機版">'],
+    ['<title>小棒槌 缺失改善系統</title>', '<title>缺失改善系統(單機版)</title>'],
+    ['<meta name="apple-mobile-web-app-title" content="缺失改善系統">', '<meta name="apple-mobile-web-app-title" content="缺失改善系統(單機版)">'],
     ['<link rel="manifest" href="manifest.webmanifest">', '<link rel="manifest" href="manifest-solo.webmanifest">'],
     ['<link rel="icon" href="icon-192.png">', '<link rel="icon" href="icon-solo-192.png">'],
     ['<link rel="apple-touch-icon" href="apple-touch-icon.png">', '<link rel="apple-touch-icon" href="apple-touch-icon-solo.png">'],

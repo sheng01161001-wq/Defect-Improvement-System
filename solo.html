@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>缺失改善單機版</title>
-<meta name="apple-mobile-web-app-title" content="缺失改善單機版">
+<title>缺失改善系統(單機版)</title>
+<meta name="apple-mobile-web-app-title" content="缺失改善系統(單機版)">
 <meta name="theme-color" content="#0b0906">
 <link rel="manifest" href="manifest-solo.webmanifest">
 <link rel="icon" href="icon-solo-192.png">
@@ -162,7 +162,7 @@ textarea{min-height:70px;resize:vertical}
 <script src="pdf.js"></script>
 <script>
 'use strict';
-const VERSION = 'v48';
+const VERSION = 'v49';
 // 後端網址（Google Apps Script 網頁應用程式）
 const API_DEFAULT = 'https://script.google.com/macros/s/AKfycbw6hJC78rNUJjAZUvaN8ylKUuTXpjKQ4LGHtv83mAXuLJWLil1WrXy1ZIkUci63kqAAIA/exec';
 
@@ -978,7 +978,7 @@ async function trialEnter() {
   catch (e) { toast(e.message); b.disabled = false; }
 }
 VIEWS.trial = () => {
-  hdr('缺失改善單機版');
+  hdr('缺失改善系統(單機版)');
   return `<div class="card login"><h3>🔑 ${localStorage.getItem(LS('dfi_trial')) ? '換試用碼' : '請輸入試用碼'}</h3>
     <p class="muted">單機版目前是試用，請輸入提供給你的試用碼（第一次要連網路）。</p>
     <p class="muted" style="font-size:13px">輸入時會記錄你的名字和手機種類，讓提供的人知道誰在試用；開的缺失、照片只在你的手機，不會傳出去。</p>
