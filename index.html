@@ -162,9 +162,10 @@ textarea{min-height:70px;resize:vertical}
 
 <script src="data.js"></script>
 <script src="pdf.js"></script>
+<script src="install.js"></script>
 <script>
 'use strict';
-const VERSION = 'v50';
+const VERSION = 'v51';
 // 後端網址（Google Apps Script 網頁應用程式）
 const API_DEFAULT = 'https://script.google.com/macros/s/AKfycbw6hJC78rNUJjAZUvaN8ylKUuTXpjKQ4LGHtv83mAXuLJWLil1WrXy1ZIkUci63kqAAIA/exec';
 
@@ -738,6 +739,7 @@ VIEWS.login = () => {
     : `<label class="f">試用碼</label><input type="text" id="lt" maxlength="20" autocapitalize="characters" autocomplete="off">
     <div class="muted" style="font-size:13px">輸入時會記錄名字和手機種類，讓提供的人知道誰在試用；缺失、照片不會傳出去。</div>`}
     <button class="btn block" id="lb" onclick="soloStart()">開始使用</button>
+    <button class="btn ghost block" data-install>📲 安裝到手機（放到桌面）</button>
     <div class="ver">${VERSION}</div></div>`;
   if (!API) return `<div class="card login"><h3>還沒設定後端</h3><p class="muted">請聯絡管理者。</p></div>`;
   if (hasUsers === null) {
@@ -751,6 +753,7 @@ VIEWS.login = () => {
     ${first ? '<label class="f">姓名</label><input type="text" id="ln">' : ''}
     <label class="f">密碼</label><input type="password" id="lp" autocomplete="${first ? 'new-password' : 'current-password'}">
     <button class="btn block" id="lb" onclick="doLogin(${first})">${first ? '建立並登入' : '登入'}</button>
+    <button class="btn ghost block" data-install>📲 安裝到手機（放到桌面）</button>
     <div class="ver">${VERSION}</div></div>`;
 };
 // ── 單機版試用：要試用碼才能用、到期日後不能開新單（設定在 trial.json，用電腦上的「試用管理.bat」改）──
@@ -1042,7 +1045,7 @@ VIEWS.start = () => {
       <div class="row wrap" style="margin-top:8px;gap:6px">
         <span class="tag s-wait">待改善 ${n('wait') + n('doing')}</span>${late ? `<span class="tag s-wait" style="background:#a61e1e">逾期 ${late}</span>` : ''}
         <span class="tag s-check">待複查 ${n('check')}</span><span class="tag s-done">已結案 ${n('done')}</span></div></div>`;
-  }).join('') + (isAdmin() ? `<button class="btn block" onclick="editProject(null)">＋ 新增建案</button><button class="btn ghost block" onclick="go({name:'projects'})">管理建案（改名、完工、停用、刪除）</button>` : '');
+  }).join('') + (isAdmin() ? `<button class="btn block" onclick="editProject(null)">＋ 新增建案</button><button class="btn ghost block" onclick="go({name:'projects'})">管理建案（改名、完工、停用、刪除）</button>` : '') + `<button class="btn ghost block" data-install>📲 安裝到手機（放到桌面）</button>`;
 };
 function openProject(id) { localStorage.setItem(LS('dfi_pid'), id); tab('home'); }
 
@@ -1851,6 +1854,7 @@ VIEWS.settings = () => {
     <div class="card"><h3>管理</h3>
       <button class="btn ghost block" onclick="go({name:'projects'})">🏗 建案管理</button>
       <button class="btn ghost block" style="color:#c92a2a" onclick="resetData()">🧹 資料歸零</button></div>
+    <div class="card" data-install style="cursor:pointer"><h3>📲 安裝到手機</h3><div class="muted">放到手機桌面，像 App 一樣點一下就打開（也比較不會被瀏覽器清掉資料）</div><button class="btn ghost block">安裝到手機</button></div>
     ${feedbackCard()}
     <div class="ver">小棒槌 缺失改善系統 ${VERSION}（單機）</div>`;
   return `<div class="card"><h3>${esc(auth.me.name)}</h3><div class="muted">帳號 ${esc(auth.me.user)}・${ROLE_NAME[auth.me.role]}</div>
@@ -1863,6 +1867,7 @@ VIEWS.settings = () => {
       <button class="btn ghost block" style="color:#c92a2a" onclick="resetData()">🧹 測試資料歸零</button></div>` : ''}
     <div class="card"><h3>資料</h3><div class="muted">還沒上傳：${pendingCount()} 筆　${syncErr ? '（' + esc(syncErr) + '）' : ''}</div>
       <button class="btn ghost block" onclick="syncNow().then(()=>pull())">立即同步</button></div>
+    <div class="card" data-install style="cursor:pointer"><h3>📲 安裝到手機</h3><div class="muted">放到手機桌面，像 App 一樣點一下就打開（也比較不會被瀏覽器清掉資料）</div><button class="btn ghost block">安裝到手機</button></div>
     ${feedbackCard()}
     <div class="ver">小棒槌 缺失改善系統 ${VERSION}${LOCAL ? '<br>後端：' + esc(API) : ''}</div>`;
 };
